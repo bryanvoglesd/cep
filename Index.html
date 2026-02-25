@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Via CEP</title>
+    <style>
+        body {font-family: Arial; text-align: center; margin-top: 40px;
+            background-color: rgb(255, 0, 0);}
+        
+        input {padding: 5px; margin: 5px; border-radius: 10px; border: none;}
+        
+        button {padding: 15px; background-color: rgb(221, 221, 239); border-radius: 30px; border: none; cursor: pointer;}
+
+        #textoResultado {margin-top: 15px; font-size: 18px;}
+    </style>
+</head>
+
+<body>
+    <h2>ConsultarCEP</h2>
+    
+    <div>
+        <input id="campoCEP" placeholder="Digite o CEP">
+    </div>
+
+    <button onclick="consultarCEP()">Consultar</button>
+
+    <div id="textoResultado"></div>
+
+    <script>
+     const FIREBASE_URL = "https://climatempo-gio-default-rtdb.asia-southeast1.firebasedatabase.app/TDS2/BryanVogles.json";
+     function salvarDados(cep) {
+        fetch(FIREBASE_URL,{
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ cep: cep})
+      
+
+        }); 
+    }     
+    function carregarDados(){
+        fetch(FIREBASE_URL)
+        .then(r => r.json())
+        .then(dados => {
+            if (dados && dados.cep){
+                document.getElementById("campoCEP").value = dados.cep;
+                obterendereco(dados.cep);
+            }
+        })
+    }
+      function obterendereco(cep){
+       cep = cep.replace (/\D/g, "");
+       if(cep.length !== 8){
+        document.getElementById("textoResultado").innerText =
+            "Digite um CEP valido com 8 numeros. ";
+            return;
+      }
+      fetch("https://viacep.com.br/ws/" + cep + "/json/")
+      .then(r => r.json())
+      .then(dados => {
+        if (dados.erro) {
+            document.getElementById("textoResultado").innerText =
+               "CEP nao encontrado ";
+               return;
+
+        }
+        document.getElementById("textoResultado").innerText=
+          "CEP: " + dados.cep + "\n" +
+          "Rua: " + dados.logradouro + "\n" +
+          "Bairro: " + dados.bairro + "\n" +
+          "Cidade: " + dados.localidade + "\n" +
+          "Estado: " + dados.uf;
+      })
+      .catch(() => {
+        document.getElementById("textoResultado").innerText =
+          "Erro ao consultar o CEP. ";
+      });
+    }   
+    function consultarCEP(){
+        const cep = document.getElementById("campoCEP").value;
+        obterendereco(cep);
+        salvarDados(cep);
+    }
+    carregarDados();
+    </script>
+</body>
+</html>
